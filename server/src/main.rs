@@ -2,6 +2,7 @@ use anyhow::Result;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 mod config;
+mod db;
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -24,9 +25,15 @@ async fn main() -> Result<()> {
         std::fs::create_dir_all(parent)?;
     }
 
+    // 初始化数据库
+    let db = db::Database::new(&config.database).await?;
+    tracing::info!("Database ready");
+
     tracing::info!("XDesk Server initialized");
 
-    // TODO: 启动服务
+    // 保持程序运行
+    tokio::signal::ctrl_c().await?;
+    tracing::info!("Shutting down");
 
     Ok(())
 }
