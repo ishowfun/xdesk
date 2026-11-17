@@ -1,0 +1,28 @@
+[server]
+host = "0.0.0.0"
+http_port = 8080
+stun_port = 3478
+turn_port = 3478
+turn_tcp_port = 5349
+
+[database]
+path = "./data/xdesk.db"
+
+[auth]
+jwt_secret = "CHANGE_THIS_SECRET_KEY_IN_PRODUCTION"
+jwt_expire_hours = 24
+device_id_length = 9
+
+[turn]
+realm = "xdesk.localhost"
+max_allocations = 100
+allocation_lifetime_seconds = 3600
+
+[network]
+max_bitrate_mbps = 10
+enable_ipv6 = false
+
+[security]
+enable_device_approval = true
+max_failed_attempts = 5
+ban_duration_minutes = 30
