@@ -6,6 +6,7 @@ mod config;
 mod db;
 mod utils;
 mod api;
+mod signaling;
 
 #[tokio::main]
 async fn main() -> Result<()> {
