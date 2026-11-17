@@ -20,7 +20,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 
 # 数据库
-sqlx = { version = "0.7", features = ["sqlite", "runtime-tokio", "migrate"] }
+sqlx = { version = "0.7", features = ["sqlite", "runtime-tokio", "migrate", "chrono"] }
 
 # 认证
 jsonwebtoken = "9.2"

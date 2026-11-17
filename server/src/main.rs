@@ -1,9 +1,11 @@
 use anyhow::Result;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+use tower_http::trace::TraceLayer;
 
 mod config;
 mod db;
 mod utils;
+mod api;
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -19,7 +21,6 @@ async fn main() -> Result<()> {
     // 加载配置
     let config = config::Config::load("config.toml")?;
     tracing::info!("Configuration loaded successfully");
-    tracing::info!("Server will listen on {}:{}", config.server.host, config.server.http_port);
 
     // 创建数据目录
     if let Some(parent) = std::path::Path::new(&config.database.path).parent() {
@@ -30,11 +31,22 @@ async fn main() -> Result<()> {
     let db = db::Database::new(&config.database).await?;
     tracing::info!("Database ready");
 
-    tracing::info!("XDesk Server initialized");
+    // 创建应用状态
+    let state = api::auth::AppState {
+        db,
+        config: config.clone(),
+    };
 
-    // 保持程序运行
-    tokio::signal::ctrl_c().await?;
-    tracing::info!("Shutting down");
+    // 创建路由
+    let app = api::create_router(state)
+        .layer(TraceLayer::new_for_http());
+
+    // 启动服务器
+    let addr = format!("{}:{}", config.server.host, config.server.http_port);
+    let listener = tokio::net::TcpListener::bind(&addr).await?;
+    tracing::info!("HTTP server listening on {}", addr);
+
+    axum::serve(listener, app).await?;
 
     Ok(())
 }
