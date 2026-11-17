@@ -1,4 +1,5 @@
 use anyhow::Result;
+use std::sync::Arc;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 use tower_http::trace::TraceLayer;
 
@@ -36,6 +37,7 @@ async fn main() -> Result<()> {
     let state = api::auth::AppState {
         db,
         config: config.clone(),
+        session_manager: Arc::new(signaling::SessionManager::new()),
     };
 
     // 创建路由

@@ -8,13 +8,15 @@ use axum::{
     routing::{get, post},
     Router,
 };
+use crate::signaling;
 
 pub fn create_router(state: auth::AppState) -> Router {
     // 公开路由
     let public_routes = Router::new()
         .route("/api/register", post(auth::register))
         .route("/api/login", post(auth::login))
-        .route("/api/device/verify", post(device::verify_device));
+        .route("/api/device/verify", post(device::verify_device))
+        .route("/ws/signaling", get(signaling::websocket_handler));
 
     // 需要认证的路由
     let protected_routes = Router::new()

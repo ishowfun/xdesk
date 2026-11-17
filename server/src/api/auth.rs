@@ -4,11 +4,13 @@ use axum::{
 };
 use serde::{Deserialize, Serialize};
 use sqlx::query_as;
+use std::sync::Arc;
 
 use super::error::{ApiError, ApiResult};
 use crate::{
     config::Config,
     db::{models::User, Database},
+    signaling::SessionManager,
     utils::{crypto, jwt},
 };
 
@@ -16,6 +18,7 @@ use crate::{
 pub struct AppState {
     pub db: Database,
     pub config: Config,
+    pub session_manager: Arc<SessionManager>,
 }
 
 #[derive(Debug, Deserialize)]
