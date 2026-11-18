@@ -10,6 +10,7 @@ mod utils;
 mod api;
 mod signaling;
 mod stun;
+mod turn;
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -46,12 +47,13 @@ async fn main() -> Result<()> {
     let app = api::create_router(state)
         .layer(TraceLayer::new_for_http());
 
-    // 启动 STUN 服务器
-    let stun_addr: SocketAddr = format!("{}:{}", config.server.host, config.server.stun_port).parse()?;
-    let stun_server = stun::StunServer::new(stun_addr);
+    // 启动 STUN/TURN 统一服务器（共享 UDP 3478 端口）
+    // TURN 服务器内部调度 STUN Binding Request
+    let stun_turn_addr: SocketAddr = format!("{}:{}", config.server.host, config.server.stun_port).parse()?;
+    let turn_server = turn::TurnServer::new(stun_turn_addr, config.turn.clone());
     tokio::spawn(async move {
-        if let Err(e) = stun_server.start().await {
-            tracing::error!("STUN server error: {}", e);
+        if let Err(e) = turn_server.start().await {
+            tracing::error!("STUN/TURN server error: {}", e);
         }
     });
 

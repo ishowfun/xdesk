@@ -50,7 +50,7 @@ impl StunServer {
     }
 }
 
-fn build_stun_response(transaction_id: &[u8], peer_addr: SocketAddr) -> Vec<u8> {
+pub fn build_stun_response(transaction_id: &[u8], peer_addr: SocketAddr) -> Vec<u8> {
     let mut response = Vec::new();
 
     // STUN 消息头
