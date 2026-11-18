@@ -1,4 +1,5 @@
 use anyhow::Result;
+use std::net::SocketAddr;
 use std::sync::Arc;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 use tower_http::trace::TraceLayer;
@@ -8,6 +9,7 @@ mod db;
 mod utils;
 mod api;
 mod signaling;
+mod stun;
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -44,7 +46,16 @@ async fn main() -> Result<()> {
     let app = api::create_router(state)
         .layer(TraceLayer::new_for_http());
 
-    // 启动服务器
+    // 启动 STUN 服务器
+    let stun_addr: SocketAddr = format!("{}:{}", config.server.host, config.server.stun_port).parse()?;
+    let stun_server = stun::StunServer::new(stun_addr);
+    tokio::spawn(async move {
+        if let Err(e) = stun_server.start().await {
+            tracing::error!("STUN server error: {}", e);
+        }
+    });
+
+    // 启动 HTTP 服务器
     let addr = format!("{}:{}", config.server.host, config.server.http_port);
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     tracing::info!("HTTP server listening on {}", addr);
