@@ -105,13 +105,16 @@ export class WebRTCConnection {
     // 被控端：监听 DataChannel（接收输入事件）
     this.pc.ondatachannel = (event) => {
       this.dataChannel = event.channel;
-      this.dataChannel.onmessage = (e) => {
+      this.dataChannel.onmessage = async (e) => {
         try {
           const inputEvent = JSON.parse(e.data) as InputEvent;
           console.log('Received input event:', inputEvent);
-          // TODO: 通过 Tauri 调用 rust-core 注入输入
+
+          // 通过 Tauri 调用 rust-core 注入输入
+          const { invoke } = await import('@tauri-apps/api/tauri');
+          await invoke('inject_input', { event: inputEvent });
         } catch (err) {
-          console.error('Failed to parse input event:', err);
+          console.error('Failed to inject input:', err);
         }
       };
       this.dataChannel.onerror = (err) => {

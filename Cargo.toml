@@ -2,6 +2,7 @@
 members = [
     "server",
     "rust-core",
+    "desktop-client/src-tauri",
 ]
 resolver = "2"
 
