@@ -5,6 +5,7 @@ import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { DeviceList } from './pages/DeviceList';
 import { RemoteControl } from './pages/RemoteControl';
+import { AgentMode } from './pages/AgentMode';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated } = useAuthStore();
@@ -29,6 +30,14 @@ const App: React.FC = () => {
         element={
           <ProtectedRoute>
             <RemoteControl />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/agent"
+        element={
+          <ProtectedRoute>
+            <AgentMode />
           </ProtectedRoute>
         }
       />

@@ -10,6 +10,7 @@ export type ConnectionState = 'idle' | 'connecting' | 'connected' | 'disconnecte
 export class WebRTCConnection {
   private pc: RTCPeerConnection | null = null;
   private remoteStream: MediaStream | null = null;
+  private localStream: MediaStream | null = null;
   private onStateChange: (state: ConnectionState) => void;
   private onRemoteStream: (stream: MediaStream) => void;
 
@@ -88,6 +89,26 @@ export class WebRTCConnection {
     remoteCandidates: IceCandidate[]
   ): Promise<void> {
     this.pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    this.onStateChange('connecting');
+
+    // 被控端：获取屏幕共享流并添加到 PeerConnection
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: false,
+      } as DisplayMediaStreamOptions);
+
+      this.localStream = stream;
+
+      // 添加视频轨道到 PeerConnection
+      stream.getTracks().forEach((track) => {
+        this.pc!.addTrack(track, stream);
+      });
+    } catch (err) {
+      console.error('Failed to get display media:', err);
+      this.onStateChange('failed');
+      throw err;
+    }
 
     const localCandidates: IceCandidate[] = [];
     this.pc.onicecandidate = (event) => {
@@ -101,8 +122,19 @@ export class WebRTCConnection {
     };
 
     this.pc.onconnectionstatechange = () => {
-      if (this.pc?.connectionState === 'connected') {
-        this.onStateChange('connected');
+      switch (this.pc?.connectionState) {
+        case 'connected':
+          this.onStateChange('connected');
+          break;
+        case 'disconnected':
+        case 'closed':
+          this.onStateChange('disconnected');
+          this.stopLocalStream();
+          break;
+        case 'failed':
+          this.onStateChange('failed');
+          this.stopLocalStream();
+          break;
       }
     };
 
@@ -146,10 +178,18 @@ export class WebRTCConnection {
   }
 
   close() {
+    this.stopLocalStream();
     this.pc?.close();
     this.pc = null;
     this.remoteStream = null;
     this.onStateChange('disconnected');
+  }
+
+  private stopLocalStream() {
+    if (this.localStream) {
+      this.localStream.getTracks().forEach((track) => track.stop());
+      this.localStream = null;
+    }
   }
 
   private waitForIceGathering(): Promise<void> {

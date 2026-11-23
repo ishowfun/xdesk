@@ -81,6 +81,11 @@ export const DeviceList: React.FC = () => {
               注册本机
             </Button>
           )}
+          {myDeviceId && (
+            <Button variant="primary" onClick={() => navigate('/agent')}>
+              被控端模式
+            </Button>
+          )}
           <Button variant="secondary" onClick={() => { logout(); navigate('/login'); }}>
             退出
           </Button>
