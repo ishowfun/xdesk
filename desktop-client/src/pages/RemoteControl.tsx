@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useWebRTC } from '../hooks/useWebRTC';
+import { useInputCapture } from '../hooks/useInputCapture';
 import { Button } from '../components/Button';
 
 const stateLabel: Record<string, string> = {
@@ -23,7 +24,18 @@ export const RemoteControl: React.FC = () => {
   const { deviceId } = useParams<{ deviceId: string }>();
   const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement>(null);
-  const { state, remoteStream, connect, disconnect } = useWebRTC(deviceId!);
+  const { state, remoteStream, connect, disconnect, sendInput } = useWebRTC(deviceId!);
+
+  // 输入捕获（连接成功后启用）
+  const handleInputEvent = useCallback((event: import('../types/input').InputEvent) => {
+    sendInput(event);
+  }, [sendInput]);
+
+  useInputCapture({
+    videoRef,
+    enabled: state === 'connected',
+    onInputEvent: handleInputEvent,
+  });
 
   // 挂载时自动发起连接
   useEffect(() => {
@@ -73,7 +85,8 @@ export const RemoteControl: React.FC = () => {
             ref={videoRef}
             autoPlay
             playsInline
-            className="max-w-full max-h-full object-contain"
+            className="max-w-full max-h-full object-contain cursor-none"
+            tabIndex={0}
           />
         ) : (
           <div className="text-center text-gray-500">

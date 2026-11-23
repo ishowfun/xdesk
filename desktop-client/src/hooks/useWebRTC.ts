@@ -43,6 +43,10 @@ export function useWebRTC(targetDeviceId: string) {
     getSignalingClient().send({ type: 'disconnect', target_device_id: targetDeviceId });
   }, [targetDeviceId]);
 
+  const sendInput = useCallback((event: import('../types/input').InputEvent) => {
+    connectionRef.current?.sendInput(event);
+  }, []);
+
   useEffect(() => {
     return () => {
       connectionRef.current?.close();
@@ -50,5 +54,5 @@ export function useWebRTC(targetDeviceId: string) {
     };
   }, []);
 
-  return { state, remoteStream, connect, disconnect };
+  return { state, remoteStream, connect, disconnect, sendInput };
 }

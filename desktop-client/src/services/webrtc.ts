@@ -1,5 +1,6 @@
 // WebRTC P2P 连接管理
 import type { SignalingClient, IceCandidate } from './signaling';
+import type { InputEvent } from '../types/input';
 
 const ICE_SERVERS = [
   { urls: 'stun:localhost:3478' }, // 本地 STUN 服务器
@@ -11,6 +12,7 @@ export class WebRTCConnection {
   private pc: RTCPeerConnection | null = null;
   private remoteStream: MediaStream | null = null;
   private localStream: MediaStream | null = null;
+  private dataChannel: RTCDataChannel | null = null;
   private onStateChange: (state: ConnectionState) => void;
   private onRemoteStream: (stream: MediaStream) => void;
 
@@ -30,6 +32,15 @@ export class WebRTCConnection {
   async initiateConnection(targetDeviceId: string): Promise<void> {
     this.pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
     this.onStateChange('connecting');
+
+    // 创建 DataChannel（控制端发送输入事件）
+    this.dataChannel = this.pc.createDataChannel('input', { ordered: true });
+    this.dataChannel.onopen = () => {
+      console.log('DataChannel opened');
+    };
+    this.dataChannel.onerror = (err) => {
+      console.error('DataChannel error:', err);
+    };
 
     // 收集本地 ICE candidates
     const candidates: IceCandidate[] = [];
@@ -90,6 +101,23 @@ export class WebRTCConnection {
   ): Promise<void> {
     this.pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
     this.onStateChange('connecting');
+
+    // 被控端：监听 DataChannel（接收输入事件）
+    this.pc.ondatachannel = (event) => {
+      this.dataChannel = event.channel;
+      this.dataChannel.onmessage = (e) => {
+        try {
+          const inputEvent = JSON.parse(e.data) as InputEvent;
+          console.log('Received input event:', inputEvent);
+          // TODO: 通过 Tauri 调用 rust-core 注入输入
+        } catch (err) {
+          console.error('Failed to parse input event:', err);
+        }
+      };
+      this.dataChannel.onerror = (err) => {
+        console.error('DataChannel error:', err);
+      };
+    };
 
     // 被控端：获取屏幕共享流并添加到 PeerConnection
     try {
@@ -177,7 +205,18 @@ export class WebRTCConnection {
     }
   }
 
+  // 发送输入事件（控制端调用）
+  sendInput(event: InputEvent): void {
+    if (this.dataChannel && this.dataChannel.readyState === 'open') {
+      this.dataChannel.send(JSON.stringify(event));
+    } else {
+      console.warn('DataChannel not ready, dropping input event');
+    }
+  }
+
   close() {
+    this.dataChannel?.close();
+    this.dataChannel = null;
     this.stopLocalStream();
     this.pc?.close();
     this.pc = null;
