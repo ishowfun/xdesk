@@ -1,0 +1,39 @@
+# 桌面客户端 MVP 实施进度日志
+
+## Task 1-4: 基础脚手架（提交 e870740）
+- 完成时间: 2026-11-18
+- Tauri + React + TypeScript + Zustand
+- 登录/注册页面、设备列表页面
+- 状态管理（useAuthStore、useDeviceStore）
+
+## Task 5: WebRTC 信令客户端（提交 022b883）
+- 完成时间: 2026-11-18
+- SignalingClient WebSocket 封装
+- useSignaling hook（消息订阅、自动重连）
+- RemoteControl 页面框架
+
+## Task 6a: 被控端视频发送（提交 7abb099）
+- 完成时间: 2026-11-19
+- AgentMode 页面和路由
+- useAgentMode hook（监听 Offer 消息）
+- WebRTCConnection.handleOffer（getDisplayMedia + 添加视频轨道）
+- DeviceList 添加 "Agent Mode" 按钮
+
+## Task 6b: 控制端输入捕获（提交 6bc2052）
+- 完成时间: 2026-11-19
+- InputEvent 类型定义（鼠标/键盘事件）
+- useInputCapture hook（视频元素事件捕获、坐标归一化）
+- DataChannel 创建和消息转发
+- 被控端接收 DataChannel 消息（console.log）
+
+## Task 7: Tauri 被控端输入注入（提交 0b72608）
+- 完成时间: 2026-11-19
+- commands.rs: Tauri 命令层（init_injector/inject_input/destroy_injector）
+- InjectorState: 全局注入器句柄管理（Mutex<Option<*mut>>）
+- xdesk-core FFI 调用（xdesk_create_injector/xdesk_inject_mouse_move/xdesk_destroy_injector）
+- DataChannel.onmessage → Tauri invoke('inject_input')
+- useAgentMode 生命周期管理（连接时初始化，断开时销毁）
+- Cargo.toml workspace 添加 desktop-client/src-tauri
+- 限制：当前仅支持 mouse_move，mouse_down/up 和键盘事件需后续扩展
+
+## 下一步: Task 8 - 完善 rust-core FFI 接口（鼠标点击和键盘事件）
