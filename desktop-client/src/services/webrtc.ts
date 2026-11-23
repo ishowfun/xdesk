@@ -1,0 +1,172 @@
+// WebRTC P2P 连接管理
+import type { SignalingClient, IceCandidate } from './signaling';
+
+const ICE_SERVERS = [
+  { urls: 'stun:localhost:3478' }, // 本地 STUN 服务器
+];
+
+export type ConnectionState = 'idle' | 'connecting' | 'connected' | 'disconnected' | 'failed';
+
+export class WebRTCConnection {
+  private pc: RTCPeerConnection | null = null;
+  private remoteStream: MediaStream | null = null;
+  private onStateChange: (state: ConnectionState) => void;
+  private onRemoteStream: (stream: MediaStream) => void;
+
+  constructor(
+    private readonly signaling: SignalingClient,
+    _myDeviceId: string,
+    callbacks: {
+      onStateChange: (state: ConnectionState) => void;
+      onRemoteStream: (stream: MediaStream) => void;
+    }
+  ) {
+    this.onStateChange = callbacks.onStateChange;
+    this.onRemoteStream = callbacks.onRemoteStream;
+  }
+
+  // 作为控制端：发起连接到目标设备
+  async initiateConnection(targetDeviceId: string): Promise<void> {
+    this.pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    this.onStateChange('connecting');
+
+    // 收集本地 ICE candidates
+    const candidates: IceCandidate[] = [];
+    this.pc.onicecandidate = (event) => {
+      if (event.candidate) {
+        const c = event.candidate;
+        candidates.push({
+          candidate: c.candidate,
+          sdp_mid: c.sdpMid,
+          sdp_m_line_index: c.sdpMLineIndex,
+        });
+      }
+    };
+
+    // 接收远端视频流
+    this.pc.ontrack = (event) => {
+      this.remoteStream = event.streams[0];
+      this.onRemoteStream(this.remoteStream);
+    };
+
+    // 连接状态变化
+    this.pc.onconnectionstatechange = () => {
+      switch (this.pc?.connectionState) {
+        case 'connected':
+          this.onStateChange('connected');
+          break;
+        case 'disconnected':
+        case 'closed':
+          this.onStateChange('disconnected');
+          break;
+        case 'failed':
+          this.onStateChange('failed');
+          break;
+      }
+    };
+
+    // 创建 Offer
+    const offer = await this.pc.createOffer();
+    await this.pc.setLocalDescription(offer);
+
+    // 等待 ICE gathering 完成
+    await this.waitForIceGathering();
+
+    // 通过信令发送 Offer
+    this.signaling.send({
+      type: 'offer',
+      target_device_id: targetDeviceId,
+      sdp: offer.sdp!,
+      ice_candidates: candidates,
+    });
+  }
+
+  // 作为被控端：处理收到的 Offer，发送 Answer
+  async handleOffer(
+    fromDeviceId: string,
+    sdp: string,
+    remoteCandidates: IceCandidate[]
+  ): Promise<void> {
+    this.pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+
+    const localCandidates: IceCandidate[] = [];
+    this.pc.onicecandidate = (event) => {
+      if (event.candidate) {
+        localCandidates.push({
+          candidate: event.candidate.candidate,
+          sdp_mid: event.candidate.sdpMid,
+          sdp_m_line_index: event.candidate.sdpMLineIndex,
+        });
+      }
+    };
+
+    this.pc.onconnectionstatechange = () => {
+      if (this.pc?.connectionState === 'connected') {
+        this.onStateChange('connected');
+      }
+    };
+
+    // 设置远端描述
+    await this.pc.setRemoteDescription({ type: 'offer', sdp });
+
+    // 添加远端 ICE candidates
+    for (const c of remoteCandidates) {
+      await this.pc.addIceCandidate({
+        candidate: c.candidate,
+        sdpMid: c.sdp_mid ?? undefined,
+        sdpMLineIndex: c.sdp_m_line_index ?? undefined,
+      });
+    }
+
+    // 创建 Answer
+    const answer = await this.pc.createAnswer();
+    await this.pc.setLocalDescription(answer);
+    await this.waitForIceGathering();
+
+    // 发送 Answer
+    this.signaling.send({
+      type: 'answer',
+      target_device_id: fromDeviceId,
+      sdp: answer.sdp!,
+      ice_candidates: localCandidates,
+    });
+  }
+
+  // 处理收到的 Answer
+  async handleAnswer(sdp: string, remoteCandidates: IceCandidate[]): Promise<void> {
+    if (!this.pc) return;
+    await this.pc.setRemoteDescription({ type: 'answer', sdp });
+    for (const c of remoteCandidates) {
+      await this.pc.addIceCandidate({
+        candidate: c.candidate,
+        sdpMid: c.sdp_mid ?? undefined,
+        sdpMLineIndex: c.sdp_m_line_index ?? undefined,
+      });
+    }
+  }
+
+  close() {
+    this.pc?.close();
+    this.pc = null;
+    this.remoteStream = null;
+    this.onStateChange('disconnected');
+  }
+
+  private waitForIceGathering(): Promise<void> {
+    return new Promise((resolve) => {
+      if (!this.pc || this.pc.iceGatheringState === 'complete') {
+        resolve();
+        return;
+      }
+      const handler = () => {
+        if (this.pc?.iceGatheringState === 'complete') {
+          this.pc.removeEventListener('icegatheringstatechange', handler);
+          resolve();
+        }
+      };
+      this.pc.addEventListener('icegatheringstatechange', handler);
+      // 超时保护
+      setTimeout(resolve, 5000);
+    });
+  }
+}
