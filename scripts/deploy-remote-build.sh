@@ -85,17 +85,18 @@ tar -xzf workspace-source.tar.gz
 # 修改 Cargo.toml，移除 desktop-client 成员
 sed -i '/desktop-client/d' Cargo.toml
 
-# 检查 Rust 是否安装
-if ! command -v cargo &> /dev/null; then
+# 检查 Rust 工具链状态，如果损坏则重装
+if command -v rustup &> /dev/null; then
+    if ! rustc -vV &> /dev/null; then
+        echo "Rust toolchain corrupted, reinstalling..."
+        rustup self uninstall -y 2>/dev/null || true
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+        source "$HOME/.cargo/env"
+    fi
+else
     echo "Installing Rust..."
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
     source "$HOME/.cargo/env"
-fi
-
-# 确保有默认工具链
-if ! rustup default &> /dev/null; then
-    echo "Setting default Rust toolchain..."
-    rustup default stable
 fi
 
 # 加载 cargo 环境
