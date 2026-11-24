@@ -40,13 +40,14 @@
 ## 当前问题
 
 1. **按钮编码已修复**：FFI 已改为符合浏览器标准（0=Left, 1=Middle, 2=Right）
-2. **键盘映射不完整**：commands.rs 仅支持字母键 A-Z，需扩展完整 VK 映射表
+2. **键盘映射已完善**：desktop-client keymap.rs 实现完整的 JS KeyboardEvent.code → Windows VK 映射表（字母、数字、功能键、修饰键、导航键、标点符号、小键盘、多媒体键）
 3. **macOS/Android 平台未实现**：仅有模块声明，无文件
 
 ## 下一步
 
-1. 提交 rust-core Windows 输入注入实现
-2. 验证端到端输入注入功能（控制端 → DataChannel → 被控端 SendInput）
-3. 完善键盘映射表（数字键、功能键、修饰键等）
-4. 实现 macOS 和 Android 输入注入
+1. ✅ 提交 rust-core Windows 输入注入实现
+2. ✅ 扩展键盘映射表（数字键、功能键、修饰键等）
+3. 验证端到端输入注入（需要启动服务器和客户端测试）
+4. 实现 macOS 输入注入（CGEventCreateKeyboardEvent/CGEventPost）
+5. 实现 Android 客户端（Kotlin + JNI）
 
