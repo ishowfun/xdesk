@@ -86,6 +86,9 @@ export const DeviceList: React.FC = () => {
               被控端模式
             </Button>
           )}
+          <Button variant="secondary" onClick={() => navigate('/settings')}>
+            ⚙️ 设置
+          </Button>
           <Button variant="secondary" onClick={() => { logout(); navigate('/login'); }}>
             退出
           </Button>
