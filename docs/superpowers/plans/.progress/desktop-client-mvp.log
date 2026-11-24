@@ -54,7 +54,7 @@
 - App.tsx: 监听 navigate 事件（系统托盘触发路由跳转）
 - 占位图标: 32x32.png, 128x128.png, icon.png (蓝色圆形)
 
-## Task 9: 设置页面（提交 待定）
+## Task 9: 设置页面（提交 38f6835）
 - 完成时间: 2026-11-24
 - Settings.tsx: 完整设置页面实现
   - 服务器配置: 服务器地址、自动连接
@@ -65,4 +65,62 @@
 - App.tsx: 添加 /settings 路由
 - DeviceList.tsx: 添加设置按钮入口
 
-## 下一步: Task 10 - 打包与测试
+## Task 10: 打包与测试（提交 待定）
+- 完成时间: 2026-11-24
+- desktop-client/README.md: 完整用户文档
+  - 功能特性、技术栈、开发环境要求
+  - 快速开始、项目结构、使用指南
+  - 已知限制、故障排查、开发说明
+- scripts/build-desktop.sh: 自动化构建脚本
+  - 依赖检查（Node.js��Rust）
+  - rust-core 核心库编译
+  - 前端依赖安装、Tauri 构建
+  - 构建产物展示（MSI/DMG/可执行文件）
+  - 清理模式支持（--clean）
+
+## 桌面客户端 MVP 完成总结
+
+### 已完成功能
+1. ✅ Tauri 项目脚手架（React + TypeScript + Tailwind CSS）
+2. ✅ 状态管理与 API 封装（Zustand + Axios）
+3. ✅ 登录与设备注册界面
+4. ✅ 设备列表与连接管理
+5. ✅ WebRTC 连接管理（P2P + DataChannel）
+6. ✅ 远程控制界面（控制端输入捕获）
+7. ✅ 被控端功能（输入注入 + 屏幕共享）
+8. ✅ 系统托盘集成
+9. ✅ 设置页面
+10. ✅ 打包与测试文档
+
+### 核心提交
+- e870740: 基础脚手架（Task 1-4）
+- 022b883: WebRTC 信令客户端（Task 5）
+- 7abb099: 被控端视频发送（Task 6a）
+- 6bc2052: 控制端输入捕获（Task 6b）
+- 0b72608: Tauri 被控端输入注入（Task 7）
+- 84d997d: rust-core Windows 输入注入实现
+- 1be7fa5: 系统托盘集成（Task 8）
+- 38f6835: 设置页面（Task 9）
+- 待定: 打包与测试文档（Task 10）
+
+### 技术亮点
+- Tauri + React 跨平台架构
+- WebRTC P2P 低延迟连接
+- Rust 核心库 C FFI 跨语言调用
+- Windows SendInput API 输入注入
+- DataChannel 实时事件转发
+- 系统托盘后台运行
+- Zustand 轻量级状态管理
+
+### 已知限制
+- 键盘映射仅支持 A-Z 字母键
+- 屏幕捕获使用浏览器 getDisplayMedia（性能受限）
+- 仅完成 Windows 平台实现（macOS/Android 待实现）
+- 未实现端到端加密和设备授权
+
+### 下一步
+- 扩展键盘 VK 映射表（数字键、功能键、修饰键）
+- 实现 macOS 输入注入（CGEventCreateKeyboardEvent/CGEventPost）
+- 实现 Android 客户端（Kotlin + JNI）
+- 优化屏幕捕获性能（DXGI/ScreenCaptureKit）
+- 添加端到端加密和授权机制
