@@ -37,17 +37,34 @@
   - inject_input: 调用 xdesk_inject_mouse_down/up 和 key_down/up
   - KeyDown/KeyUp: JS KeyboardEvent.code → Windows VK_* 映射（当前仅支持 KeyA-KeyZ）
 
+## Task 5: macOS 输入注入实现（提交 待定）
+- 完成时间: 2026-11-24
+- rust-core/src/input/macos.rs: macOS Core Graphics 实现 ✓
+  - MacOSInjector::new(): 初始化 CGEventSource
+  - inject_mouse(): CGEvent mouse events (Move/Down/Up/Scroll)
+  - inject_key(): CGEvent keyboard events
+  - 鼠标按钮映射: Left/Right/Center
+  - 坐标转换: 像素坐标 → CGPoint
+- desktop-client/src-tauri/src/keymap_macos.rs: macOS CGKeyCode 映射表 ✓
+  - 完整的 JS KeyboardEvent.code → macOS CGKeyCode 映射
+  - 字母、数字、功能键、修饰键、导航键、标点符号、小键盘
+- desktop-client/src-tauri/src/commands.rs: 平台条件编译 ✓
+  - Windows 使用 keymap::js_code_to_vk
+  - macOS 使用 keymap_macos::js_code_to_keycode
+
 ## 当前问题
 
 1. **按钮编码已修复**：FFI 已改为符合浏览器标准（0=Left, 1=Middle, 2=Right）
 2. **键盘映射已完善**：desktop-client keymap.rs 实现完整的 JS KeyboardEvent.code → Windows VK 映射表（字母、数字、功能键、修饰键、导航键、标点符号、小键盘、多媒体键）
-3. **macOS/Android 平台未实现**：仅有模块声明，无文件
+3. **macOS 输入注入已实现**：rust-core macos.rs 使用 Core Graphics 实现鼠标和键盘注入
+4. **Android 平台未实现**：仅有模块声明，无文件
 
 ## 下一步
 
 1. ✅ 提交 rust-core Windows 输入注入实现
 2. ✅ 扩展键盘映射表（数字键、功能键、修饰键等）
-3. 验证端到端输入注入（需要启动服务器和客户端测试）
-4. 实现 macOS 输入注入（CGEventCreateKeyboardEvent/CGEventPost）
-5. 实现 Android 客户端（Kotlin + JNI）
+3. ✅ 实现 macOS 输入注入（CGEventCreateKeyboardEvent/CGEventPost）
+4. 提交 macOS 输入注入实现
+5. 验证端到端输入注入（需要启动服务器和客户端测试）
+6. 实现 Android 客户端（Kotlin + JNI）
 

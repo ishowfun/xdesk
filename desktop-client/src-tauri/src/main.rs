@@ -2,7 +2,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+#[cfg(target_os = "windows")]
 mod keymap;
+#[cfg(target_os = "macos")]
+mod keymap_macos;
 mod tray;
 
 use commands::InjectorState;

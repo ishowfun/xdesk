@@ -3,7 +3,11 @@ use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::State;
 
+#[cfg(target_os = "windows")]
 use crate::keymap;
+
+#[cfg(target_os = "macos")]
+use crate::keymap_macos;
 
 // 全局输入注入器句柄
 pub struct InjectorState {
@@ -74,8 +78,17 @@ pub fn inject_input(event: InputEvent, state: State<InjectorState>) -> Result<()
                 }
             }
             InputEvent::KeyDown { key: _, code } => {
-                // 使用完整的键盘映射表
-                let vk_code = keymap::js_code_to_vk(&code).unwrap_or_else(|| {
+                // 使用平台特定的键盘映射表
+                #[cfg(target_os = "windows")]
+                let vk_code = keymap::js_code_to_vk(&code);
+
+                #[cfg(target_os = "macos")]
+                let vk_code = keymap_macos::js_code_to_keycode(&code);
+
+                #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+                let vk_code = None;
+
+                let vk_code = vk_code.unwrap_or_else(|| {
                     tracing::warn!("Unsupported key code: {}, ignoring", code);
                     return 0; // 返回 0 表示跳过
                 });
@@ -90,7 +103,16 @@ pub fn inject_input(event: InputEvent, state: State<InjectorState>) -> Result<()
                 }
             }
             InputEvent::KeyUp { key: _, code } => {
-                let vk_code = keymap::js_code_to_vk(&code).unwrap_or_else(|| {
+                #[cfg(target_os = "windows")]
+                let vk_code = keymap::js_code_to_vk(&code);
+
+                #[cfg(target_os = "macos")]
+                let vk_code = keymap_macos::js_code_to_keycode(&code);
+
+                #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+                let vk_code = None;
+
+                let vk_code = vk_code.unwrap_or_else(|| {
                     tracing::warn!("Unsupported key code: {}, ignoring", code);
                     return 0;
                 });
