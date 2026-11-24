@@ -89,6 +89,15 @@ if ! command -v cargo &> /dev/null; then
     source "$HOME/.cargo/env"
 fi
 
+# 确保有默认工具链
+if ! rustup default &> /dev/null; then
+    echo "Setting default Rust toolchain..."
+    rustup default stable
+fi
+
+# 加载 cargo 环境
+source "$HOME/.cargo/env" 2>/dev/null || true
+
 # 进入服务端目录编译
 cd server
 echo "Compiling server (this may take a few minutes)..."
