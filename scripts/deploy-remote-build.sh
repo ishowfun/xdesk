@@ -82,6 +82,9 @@ cd /tmp/xdesk-build
 # 解压源码
 tar -xzf workspace-source.tar.gz
 
+# 修改 Cargo.toml，移除 desktop-client 成员
+sed -i '/desktop-client/d' Cargo.toml
+
 # 检查 Rust 是否安装
 if ! command -v cargo &> /dev/null; then
     echo "Installing Rust..."
