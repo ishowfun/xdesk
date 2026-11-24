@@ -11,7 +11,7 @@ interface SettingsData {
 export const Settings: React.FC = () => {
   const navigate = useNavigate();
   const [settings, setSettings] = useState<SettingsData>({
-    serverUrl: 'http://localhost:8080',
+    serverUrl: 'http://8.154.33.65:25599',
     autoConnect: false,
     enableShortcuts: true,
     qualityPreset: 'medium',
@@ -30,13 +30,15 @@ export const Settings: React.FC = () => {
   const handleSave = () => {
     // 保存到 localStorage
     localStorage.setItem('xdesk_settings', JSON.stringify(settings));
+    // 同时更新 API client 的 server URL
+    localStorage.setItem('xdesk_server_url', settings.serverUrl);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
 
   const handleReset = () => {
     const defaultSettings: SettingsData = {
-      serverUrl: 'http://localhost:8080',
+      serverUrl: 'http://8.154.33.65:25599',
       autoConnect: false,
       enableShortcuts: true,
       qualityPreset: 'medium',

@@ -66,7 +66,7 @@ prepare_deployment() {
     cat > deploy/config.prod.toml << EOF
 [server]
 host = "0.0.0.0"
-http_port = 8080
+http_port = 25599
 stun_port = 3478
 turn_port = 3478
 turn_tcp_port = 5349
@@ -152,12 +152,12 @@ configure_firewall() {
 # 检查防火墙类型
 if command -v ufw &> /dev/null; then
     # Ubuntu/Debian
-    ufw allow 8080/tcp comment 'XDesk HTTP/WebSocket'
+    ufw allow 25599/tcp comment 'XDesk HTTP/WebSocket'
     ufw allow 3478/udp comment 'XDesk STUN/TURN'
     echo "✓ UFW rules added"
 elif command -v firewall-cmd &> /dev/null; then
     # CentOS/RHEL
-    firewall-cmd --permanent --add-port=8080/tcp
+    firewall-cmd --permanent --add-port=25599/tcp
     firewall-cmd --permanent --add-port=3478/udp
     firewall-cmd --reload
     echo "✓ Firewalld rules added"
@@ -200,7 +200,7 @@ verify_deployment() {
 
     # 检查 HTTP 服务
     sleep 3
-    if curl -s http://${REMOTE_HOST}:8080/api/health &>/dev/null; then
+    if curl -s http://${REMOTE_HOST}:25599/api/health &>/dev/null; then
         echo -e "${GREEN}✓ HTTP service is running${NC}"
     else
         echo -e "${RED}⚠ HTTP service not responding${NC}"
@@ -215,14 +215,14 @@ verify_deployment() {
 show_info() {
     echo -e "\n${GREEN}=== Deployment Complete ===${NC}"
     echo -e "${YELLOW}Server Details:${NC}"
-    echo -e "  HTTP/WebSocket: http://${REMOTE_HOST}:8080"
+    echo -e "  HTTP/WebSocket: http://${REMOTE_HOST}:25599"
     echo -e "  STUN/TURN: ${REMOTE_HOST}:3478 (UDP)"
     echo -e "  Service: systemctl status ${SERVICE_NAME}"
     echo -e "  Logs: journalctl -u ${SERVICE_NAME} -f"
     echo -e "  Config: ${REMOTE_DIR}/config.toml"
     echo -e "\n${YELLOW}Next Steps:${NC}"
-    echo -e "  1. Update desktop client settings to use: http://${REMOTE_HOST}:8080"
-    echo -e "  2. Test connection: curl http://${REMOTE_HOST}:8080/api/health"
+    echo -e "  1. Update desktop client settings to use: http://${REMOTE_HOST}:25599"
+    echo -e "  2. Test connection: curl http://${REMOTE_HOST}:25599/api/health"
     echo -e "  3. Monitor logs: ssh ${REMOTE_USER}@${REMOTE_HOST} journalctl -u ${SERVICE_NAME} -f"
 }
 

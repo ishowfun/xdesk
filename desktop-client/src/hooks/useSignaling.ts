@@ -3,14 +3,17 @@ import { SignalingClient, ServerMessage } from '../services/signaling';
 import { useAuthStore } from '../stores/authStore';
 import { useDeviceStore } from '../stores/deviceStore';
 
-const SERVER_URL = 'http://localhost:8080';
+// 从 localStorage 读取服务器地址，默认使用生产服务器
+const getServerUrl = () => {
+  return localStorage.getItem('xdesk_server_url') || 'http://8.154.33.65:25599';
+};
 
 // 单例信令客户端
 let signalingInstance: SignalingClient | null = null;
 
 export function getSignalingClient(): SignalingClient {
   if (!signalingInstance) {
-    signalingInstance = new SignalingClient(SERVER_URL);
+    signalingInstance = new SignalingClient(getServerUrl());
   }
   return signalingInstance;
 }

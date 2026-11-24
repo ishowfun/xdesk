@@ -176,11 +176,11 @@ configure_firewall() {
     ssh ${REMOTE_USER}@${REMOTE_HOST} << 'EOF'
 # 检查防火墙类型
 if command -v ufw &> /dev/null; then
-    ufw allow 8080/tcp comment 'XDesk HTTP/WebSocket' 2>/dev/null || true
+    ufw allow 25599/tcp comment 'XDesk HTTP/WebSocket' 2>/dev/null || true
     ufw allow 3478/udp comment 'XDesk STUN/TURN' 2>/dev/null || true
     echo "✓ UFW rules configured"
 elif command -v firewall-cmd &> /dev/null; then
-    firewall-cmd --permanent --add-port=8080/tcp 2>/dev/null || true
+    firewall-cmd --permanent --add-port=25599/tcp 2>/dev/null || true
     firewall-cmd --permanent --add-port=3478/udp 2>/dev/null || true
     firewall-cmd --reload 2>/dev/null || true
     echo "✓ Firewalld rules configured"
@@ -214,7 +214,7 @@ verify_deployment() {
     sleep 3
 
     # 检查 HTTP 健康端点
-    if curl -s -m 5 http://${REMOTE_HOST}:8080/api/health | grep -q "ok" 2>/dev/null; then
+    if curl -s -m 5 http://${REMOTE_HOST}:25599/api/health | grep -q "ok" 2>/dev/null; then
         echo -e "${GREEN}✓ HTTP service is healthy${NC}"
     else
         echo -e "${YELLOW}⚠ HTTP service not responding yet (may still be starting)${NC}"
@@ -242,8 +242,8 @@ cleanup() {
 show_info() {
     echo -e "\n${GREEN}=== Deployment Complete ===${NC}"
     echo -e "${YELLOW}Server Endpoints:${NC}"
-    echo -e "  HTTP/WebSocket: http://${REMOTE_HOST}:8080"
-    echo -e "  Health Check: http://${REMOTE_HOST}:8080/api/health"
+    echo -e "  HTTP/WebSocket: http://${REMOTE_HOST}:25599"
+    echo -e "  Health Check: http://${REMOTE_HOST}:25599/api/health"
     echo -e "  STUN/TURN: ${REMOTE_HOST}:3478 (UDP)"
     echo -e "\n${YELLOW}Management Commands:${NC}"
     echo -e "  Status: ssh ${REMOTE_USER}@${REMOTE_HOST} systemctl status ${SERVICE_NAME}"
@@ -251,7 +251,7 @@ show_info() {
     echo -e "  Restart: ssh ${REMOTE_USER}@${REMOTE_HOST} systemctl restart ${SERVICE_NAME}"
     echo -e "  Config: ssh ${REMOTE_USER}@${REMOTE_HOST} nano ${REMOTE_DIR}/config.toml"
     echo -e "\n${YELLOW}Client Configuration:${NC}"
-    echo -e "  Update desktop client settings to: http://${REMOTE_HOST}:8080"
+    echo -e "  Update desktop client settings to: http://${REMOTE_HOST}:25599"
 }
 
 # 主流程
