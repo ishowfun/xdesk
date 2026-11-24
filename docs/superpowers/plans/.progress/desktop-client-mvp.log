@@ -36,4 +36,22 @@
 - Cargo.toml workspace 添加 desktop-client/src-tauri
 - 限制：当前仅支持 mouse_move，mouse_down/up 和键盘事件需后续扩展
 
-## 下一步: Task 8 - 完善 rust-core FFI 接口（鼠标点击和键盘事件）
+## Task 7.5: rust-core Windows 输入注入实现（提交 84d997d）
+- 完成时间: 2026-11-19
+- WindowsInjector: 完整的鼠标和键盘注入实现（SendInput API）
+- FFI 导出: xdesk_inject_mouse_down/up, xdesk_inject_key_up
+- 按钮编码修复: 0=Left, 1=Middle, 2=Right（浏览器标准）
+- 坐标转换: 像素坐标 → SendInput 绝对坐标（0-65535）
+- 键盘映射: 当前仅支持 KeyA-KeyZ (VK_A-VK_Z)
+
+## Task 8: 系统托盘集成（提交 待定）
+- 完成时间: 2026-11-24
+- tray.rs: 系统托盘模块（create_tray/handle_tray_event）
+- 托盘菜单: 显示/隐藏主窗口、切换到被控端模式、退出
+- 事件处理: 左键单击切换窗口可见性、双击显示并聚焦、菜单项点击
+- main.rs: 集成 system_tray 和 on_system_tray_event
+- tauri.conf.json: 添加 systemTray 配置
+- App.tsx: 监听 navigate 事件（系统托盘触发路由跳转）
+- 占位图标: 32x32.png, 128x128.png, icon.png (蓝色圆形)
+
+## 下一步: Task 9 - 设置页面

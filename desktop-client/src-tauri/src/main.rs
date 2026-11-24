@@ -2,12 +2,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+mod tray;
 
 use commands::InjectorState;
 
 fn main() {
     tauri::Builder::default()
         .manage(InjectorState::new())
+        .system_tray(tray::create_tray())
+        .on_system_tray_event(tray::handle_tray_event)
         .invoke_handler(tauri::generate_handler![
             commands::init_injector,
             commands::inject_input,
