@@ -1,45 +1,98 @@
-#[cfg(target_os = "windows")]
-use crate::{MouseEvent, KeyEvent, Result, MouseEventType};
-#[cfg(target_os = "windows")]
-use super::platform::InputInjector;
+use crate::{InputInjector, MouseEvent, KeyEvent, MouseButton, MouseEventType, KeyEventType, Result, CoreError};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    SendInput, INPUT, INPUT_0, INPUT_MOUSE, INPUT_KEYBOARD,
+    MOUSEEVENTF_MOVE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
+    MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_MIDDLEDOWN,
+    MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_WHEEL,
+    KEYEVENTF_KEYUP, MOUSEINPUT, KEYBDINPUT, VIRTUAL_KEY,
+};
+use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSCREEN, SM_CYSCREEN};
 
-#[cfg(target_os = "windows")]
 pub struct WindowsInjector {
-    // Windows SendInput API 不需要持有状态
+    screen_width: i32,
+    screen_height: i32,
 }
 
-#[cfg(target_os = "windows")]
 impl WindowsInjector {
     pub fn new() -> Result<Self> {
         tracing::info!("Initializing Windows input injector (SendInput API)");
-        Ok(Self {})
+
+        // 获取屏幕尺寸用于坐标转换
+        let screen_width = unsafe { GetSystemMetrics(SM_CXSCREEN) };
+        let screen_height = unsafe { GetSystemMetrics(SM_CYSCREEN) };
+
+        if screen_width == 0 || screen_height == 0 {
+            return Err(CoreError::InputError("Failed to get screen metrics".to_string()));
+        }
+
+        Ok(Self {
+            screen_width,
+            screen_height,
+        })
+    }
+
+    // 将屏幕坐标转换为 SendInput 的绝对坐标（0-65535）
+    fn to_absolute_coords(&self, x: f32, y: f32) -> (i32, i32) {
+        let abs_x = ((x / self.screen_width as f32) * 65535.0) as i32;
+        let abs_y = ((y / self.screen_height as f32) * 65535.0) as i32;
+        (abs_x, abs_y)
     }
 }
 
-#[cfg(target_os = "windows")]
 impl InputInjector for WindowsInjector {
     fn inject_mouse(&mut self, event: &MouseEvent) -> Result<()> {
-        // TODO: 使用 SendInput API 注入鼠标事件
-        // 1. 填充 INPUT 结构体
-        // 2. 根据 event.event_type 设置 dwFlags (MOUSEEVENTF_MOVE/LEFTDOWN/LEFTUP/...)
-        // 3. 调用 SendInput(1, &input, sizeof(INPUT))
+        let (abs_x, abs_y) = self.to_absolute_coords(event.x, event.y);
 
-        tracing::debug!("Injecting mouse event: {:?}", event.event_type);
+        let mut mouse_input = MOUSEINPUT {
+            dx: abs_x,
+            dy: abs_y,
+            mouseData: 0,
+            dwFlags: MOUSEEVENTF_ABSOLUTE,
+            time: 0,
+            dwExtraInfo: 0,
+        };
 
-        // MVP: 占位实现
+        // 根据事件类型设置 flags
         match event.event_type {
             MouseEventType::Move => {
-                // SendInput with MOUSEEVENTF_MOVE
+                mouse_input.dwFlags |= MOUSEEVENTF_MOVE;
             }
             MouseEventType::Down => {
-                // SendInput with MOUSEEVENTF_LEFTDOWN/RIGHTDOWN/MIDDLEDOWN
+                mouse_input.dwFlags |= MOUSEEVENTF_MOVE;
+                mouse_input.dwFlags |= match event.button {
+                    Some(MouseButton::Left) => MOUSEEVENTF_LEFTDOWN,
+                    Some(MouseButton::Right) => MOUSEEVENTF_RIGHTDOWN,
+                    Some(MouseButton::Middle) => MOUSEEVENTF_MIDDLEDOWN,
+                    None => return Err(CoreError::InputError("Mouse down requires button".to_string())),
+                };
             }
             MouseEventType::Up => {
-                // SendInput with MOUSEEVENTF_LEFTUP/RIGHTUP/MIDDLEUP
+                mouse_input.dwFlags |= MOUSEEVENTF_MOVE;
+                mouse_input.dwFlags |= match event.button {
+                    Some(MouseButton::Left) => MOUSEEVENTF_LEFTUP,
+                    Some(MouseButton::Right) => MOUSEEVENTF_RIGHTUP,
+                    Some(MouseButton::Middle) => MOUSEEVENTF_MIDDLEUP,
+                    None => return Err(CoreError::InputError("Mouse up requires button".to_string())),
+                };
             }
-            MouseEventType::Scroll { delta_x, delta_y } => {
-                // SendInput with MOUSEEVENTF_WHEEL
-                tracing::debug!("Scroll delta: ({}, {})", delta_x, delta_y);
+            MouseEventType::Scroll { delta_x: _, delta_y } => {
+                mouse_input.dwFlags |= MOUSEEVENTF_WHEEL;
+                mouse_input.mouseData = (delta_y * 120.0) as u32; // WHEEL_DELTA = 120
+            }
+        }
+
+        let input = INPUT {
+            r#type: INPUT_MOUSE,
+            Anonymous: INPUT_0 { mi: mouse_input },
+        };
+
+        unsafe {
+            let result = SendInput(&[input], std::mem::size_of::<INPUT>() as i32);
+            if result == 0 {
+                return Err(CoreError::InputError(format!(
+                    "SendInput failed for mouse event: {:?}",
+                    std::io::Error::last_os_error()
+                )));
             }
         }
 
@@ -47,12 +100,35 @@ impl InputInjector for WindowsInjector {
     }
 
     fn inject_key(&mut self, event: &KeyEvent) -> Result<()> {
-        // TODO: 使用 SendInput API 注入键盘事件
-        // 1. 填充 INPUT 结构体
-        // 2. 设置 wVk (虚拟键码) 或 wScan (扫描码)
-        // 3. 根据 event_type 设置 KEYEVENTF_KEYUP flag
+        let vk = VIRTUAL_KEY(event.key_code as u16);
 
-        tracing::debug!("Injecting key event: code={}, type={:?}", event.key_code, event.event_type);
+        let mut key_input = KEYBDINPUT {
+            wVk: vk,
+            wScan: 0, // 使用虚拟键码时设为 0
+            dwFlags: Default::default(),
+            time: 0,
+            dwExtraInfo: 0,
+        };
+
+        // KeyUp 事件需要设置 KEYEVENTF_KEYUP 标志
+        if matches!(event.event_type, KeyEventType::Up) {
+            key_input.dwFlags = KEYEVENTF_KEYUP;
+        }
+
+        let input = INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 { ki: key_input },
+        };
+
+        unsafe {
+            let result = SendInput(&[input], std::mem::size_of::<INPUT>() as i32);
+            if result == 0 {
+                return Err(CoreError::InputError(format!(
+                    "SendInput failed for key event: {:?}",
+                    std::io::Error::last_os_error()
+                )));
+            }
+        }
 
         Ok(())
     }

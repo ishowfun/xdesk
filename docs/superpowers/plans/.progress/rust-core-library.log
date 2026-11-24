@@ -1,0 +1,52 @@
+# rust-core 核心库实现进度
+
+## 已完成任务
+
+## Task 1: 基础项目结构（提交 待定）
+- 完成时间: 2026-11-17
+- Cargo.toml: cdylib + rlib 配置
+- src/lib.rs: 模块声明（types, capture, input, api）
+- src/types.rs: 核心类型定义（Frame, MouseEvent, KeyEvent, PixelFormat）
+- src/error.rs: 错误类型定义（CoreError, Result）
+- 平台依赖：windows 0.52, core-graphics, jni/ndk
+- cbindgen 构建配置
+
+## Task 2: FFI 接口设计（提交 待定）
+- 完成时间: 2026-11-17
+- src/api/ffi.rs: C FFI 导出接口
+- xdesk_create_injector/destroy_injector: 注入器生命周期管理
+- xdesk_inject_mouse_move/mouse_down/mouse_up: 鼠标事件注入 ✓
+- xdesk_inject_key_down/key_up: 键盘事件注入 ✓
+- 按钮编码: 0=Left, 1=Middle, 2=Right (browser standard)
+- 返回值规范：0 = 成功，负数 = 错误码
+
+## Task 3: Windows 输入注入实现（提交 待定）
+- 完成时间: 2026-11-19
+- src/input/windows.rs: Windows SendInput 完整实现 ✓
+  - WindowsInjector::new(): 初始化并获取屏幕尺寸
+  - to_absolute_coords(): 坐标转换（像素 → 0-65535）
+  - inject_mouse(): MOUSEEVENTF_MOVE/LEFTDOWN/RIGHTDOWN/MIDDLEDOWN/LEFTUP/RIGHTUP/MIDDLEUP/WHEEL
+  - inject_key(): KEYEVENTF_KEYUP 标志
+- Cargo.toml: 添加 Win32_UI_WindowsAndMessaging feature ✓
+- 编译验证: cargo build --release 成功（43.11s）✓
+
+## Task 4: Tauri FFI 集成（提交 待定）
+- 完成时间: 2026-11-19
+- desktop-client/src-tauri/src/commands.rs: 完整输入注入实现 ✓
+  - InputEvent enum: MouseMove/MouseDown/MouseUp/KeyDown/KeyUp
+  - inject_input: 调用 xdesk_inject_mouse_down/up 和 key_down/up
+  - KeyDown/KeyUp: JS KeyboardEvent.code → Windows VK_* 映射（当前仅支持 KeyA-KeyZ）
+
+## 当前问题
+
+1. **按钮编码已修复**：FFI 已改为符合浏览器标准（0=Left, 1=Middle, 2=Right）
+2. **键盘映射不完整**：commands.rs 仅支持字母键 A-Z，需扩展完整 VK 映射表
+3. **macOS/Android 平台未实现**：仅有模块声明，无文件
+
+## 下一步
+
+1. 提交 rust-core Windows 输入注入实现
+2. 验证端到端输入注入功能（控制端 → DataChannel → 被控端 SendInput）
+3. 完善键盘映射表（数字键、功能键、修饰键等）
+4. 实现 macOS 和 Android 输入注入
+

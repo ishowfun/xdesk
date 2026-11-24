@@ -154,6 +154,72 @@ pub extern "C" fn xdesk_inject_mouse_move(
     }
 }
 
+/// 注入鼠标按下事件
+#[no_mangle]
+pub extern "C" fn xdesk_inject_mouse_down(
+    handle: *mut InjectorHandle,
+    x: c_float,
+    y: c_float,
+    button: u32, // 0=Left, 1=Middle, 2=Right (browser standard)
+) -> CErrorCode {
+    if handle.is_null() {
+        return CErrorCode::NullPointer;
+    }
+
+    let injector = unsafe { &mut *(handle as *mut Box<dyn InputInjector>) };
+    let mouse_button = match button {
+        0 => crate::MouseButton::Left,
+        1 => crate::MouseButton::Middle,
+        2 => crate::MouseButton::Right,
+        _ => return CErrorCode::InputError,
+    };
+
+    let event = MouseEvent {
+        x,
+        y,
+        button: Some(mouse_button),
+        event_type: MouseEventType::Down,
+    };
+
+    match injector.inject_mouse(&event) {
+        Ok(_) => CErrorCode::Success,
+        Err(_) => CErrorCode::InputError,
+    }
+}
+
+/// 注入鼠标释放事件
+#[no_mangle]
+pub extern "C" fn xdesk_inject_mouse_up(
+    handle: *mut InjectorHandle,
+    x: c_float,
+    y: c_float,
+    button: u32, // 0=Left, 1=Middle, 2=Right (browser standard)
+) -> CErrorCode {
+    if handle.is_null() {
+        return CErrorCode::NullPointer;
+    }
+
+    let injector = unsafe { &mut *(handle as *mut Box<dyn InputInjector>) };
+    let mouse_button = match button {
+        0 => crate::MouseButton::Left,
+        1 => crate::MouseButton::Middle,
+        2 => crate::MouseButton::Right,
+        _ => return CErrorCode::InputError,
+    };
+
+    let event = MouseEvent {
+        x,
+        y,
+        button: Some(mouse_button),
+        event_type: MouseEventType::Up,
+    };
+
+    match injector.inject_mouse(&event) {
+        Ok(_) => CErrorCode::Success,
+        Err(_) => CErrorCode::InputError,
+    }
+}
+
 /// 注入键盘按下事件
 #[no_mangle]
 pub extern "C" fn xdesk_inject_key_down(
@@ -168,6 +234,28 @@ pub extern "C" fn xdesk_inject_key_down(
     let event = KeyEvent {
         key_code,
         event_type: KeyEventType::Down,
+    };
+
+    match injector.inject_key(&event) {
+        Ok(_) => CErrorCode::Success,
+        Err(_) => CErrorCode::InputError,
+    }
+}
+
+/// 注入键盘释放事件
+#[no_mangle]
+pub extern "C" fn xdesk_inject_key_up(
+    handle: *mut InjectorHandle,
+    key_code: u32,
+) -> CErrorCode {
+    if handle.is_null() {
+        return CErrorCode::NullPointer;
+    }
+
+    let injector = unsafe { &mut *(handle as *mut Box<dyn InputInjector>) };
+    let event = KeyEvent {
+        key_code,
+        event_type: KeyEventType::Up,
     };
 
     match injector.inject_key(&event) {

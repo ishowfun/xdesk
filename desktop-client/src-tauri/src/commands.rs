@@ -60,22 +60,60 @@ pub fn inject_input(event: InputEvent, state: State<InjectorState>) -> Result<()
                 }
             }
             InputEvent::MouseDown { x, y, button } => {
-                // 先移动到目标位置，再按下
-                xdesk_core::xdesk_inject_mouse_move(handle, x, y);
-                // TODO: FFI 需要扩展 mouse_down 接口（当前仅有 mouse_move）
-                tracing::debug!("Mouse down at ({}, {}) button={}", x, y, button);
+                let result = xdesk_core::xdesk_inject_mouse_down(handle, x, y, button);
+                if result as u32 != xdesk_core::CErrorCode::Success as u32 {
+                    return Err(format!("Mouse down failed: {:?}", result));
+                }
             }
             InputEvent::MouseUp { x, y, button } => {
-                xdesk_core::xdesk_inject_mouse_move(handle, x, y);
-                tracing::debug!("Mouse up at ({}, {}) button={}", x, y, button);
+                let result = xdesk_core::xdesk_inject_mouse_up(handle, x, y, button);
+                if result as u32 != xdesk_core::CErrorCode::Success as u32 {
+                    return Err(format!("Mouse up failed: {:?}", result));
+                }
             }
             InputEvent::KeyDown { key, code } => {
-                // 需要将 JS key code 转换为平台虚拟键码
-                // TODO: 实现 key code 映射表
-                tracing::debug!("Key down: key={}, code={}", key, code);
+                // TODO: 实现完整的 key code 映射表（JS KeyboardEvent.code -> Windows VK_*）
+                // 当前使用占位实现：仅支持字母键 A-Z (0x41-0x5A)
+                let vk_code = match code.as_str() {
+                    s if s.starts_with("Key") && s.len() == 4 => {
+                        let ch = s.chars().nth(3).unwrap();
+                        if ch.is_ascii_uppercase() {
+                            ch as u32
+                        } else {
+                            0x41 // 默认 'A'
+                        }
+                    }
+                    _ => {
+                        tracing::warn!("Unsupported key code: {}, using placeholder", code);
+                        0x41
+                    }
+                };
+
+                let result = xdesk_core::xdesk_inject_key_down(handle, vk_code);
+                if result as u32 != xdesk_core::CErrorCode::Success as u32 {
+                    return Err(format!("Key down failed: {:?}", result));
+                }
             }
             InputEvent::KeyUp { key, code } => {
-                tracing::debug!("Key up: key={}, code={}", key, code);
+                let vk_code = match code.as_str() {
+                    s if s.starts_with("Key") && s.len() == 4 => {
+                        let ch = s.chars().nth(3).unwrap();
+                        if ch.is_ascii_uppercase() {
+                            ch as u32
+                        } else {
+                            0x41
+                        }
+                    }
+                    _ => {
+                        tracing::warn!("Unsupported key code: {}, using placeholder", code);
+                        0x41
+                    }
+                };
+
+                let result = xdesk_core::xdesk_inject_key_up(handle, vk_code);
+                if result as u32 != xdesk_core::CErrorCode::Success as u32 {
+                    return Err(format!("Key up failed: {:?}", result));
+                }
             }
         }
     }
