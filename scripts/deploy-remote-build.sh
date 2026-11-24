@@ -40,15 +40,19 @@ prepare_source() {
     # 创建临时目录
     mkdir -p /tmp/xdesk-deploy
 
-    # 打包服务端源码（排除 target 目录）
-    tar -czf /tmp/xdesk-deploy/server-source.tar.gz \
+    # 打包整个 workspace（但排除不必要的文件）
+    tar -czf /tmp/xdesk-deploy/workspace-source.tar.gz \
         --exclude='target' \
+        --exclude='node_modules' \
+        --exclude='dist' \
         --exclude='*.db' \
         --exclude='*.log' \
-        server/
-
-    # 打包 Cargo workspace 配置
-    cp Cargo.toml Cargo.lock /tmp/xdesk-deploy/ 2>/dev/null || true
+        --exclude='.git' \
+        --exclude='desktop-client/src-tauri/target' \
+        Cargo.toml \
+        Cargo.lock \
+        server/ \
+        rust-core/
 
     echo -e "${GREEN}✓ Source package prepared${NC}"
 }
@@ -61,11 +65,7 @@ upload_source() {
     ssh ${REMOTE_USER}@${REMOTE_HOST} "mkdir -p /tmp/xdesk-build"
 
     # 上传源码包
-    scp /tmp/xdesk-deploy/server-source.tar.gz ${REMOTE_USER}@${REMOTE_HOST}:/tmp/xdesk-build/
-
-    # 上传 workspace 配置
-    scp Cargo.toml ${REMOTE_USER}@${REMOTE_HOST}:/tmp/xdesk-build/ 2>/dev/null || true
-    scp Cargo.lock ${REMOTE_USER}@${REMOTE_HOST}:/tmp/xdesk-build/ 2>/dev/null || true
+    scp /tmp/xdesk-deploy/workspace-source.tar.gz ${REMOTE_USER}@${REMOTE_HOST}:/tmp/xdesk-build/
 
     echo -e "${GREEN}✓ Source uploaded${NC}"
 }
@@ -80,7 +80,7 @@ set -e
 cd /tmp/xdesk-build
 
 # 解压源码
-tar -xzf server-source.tar.gz
+tar -xzf workspace-source.tar.gz
 
 # 检查 Rust 是否安装
 if ! command -v cargo &> /dev/null; then
@@ -98,10 +98,9 @@ fi
 # 加载 cargo 环境
 source "$HOME/.cargo/env" 2>/dev/null || true
 
-# 进入服务端目录编译
-cd server
+# 只编译 server（指定 package）
 echo "Compiling server (this may take a few minutes)..."
-cargo build --release
+cargo build --release -p xdesk-server
 
 echo "✓ Build complete"
 REMOTE_SCRIPT
@@ -122,8 +121,8 @@ mkdir -p ${REMOTE_DIR}/data
 # 停止旧服务
 systemctl stop ${SERVICE_NAME} 2>/dev/null || true
 
-# 复制二进制文件
-cp /tmp/xdesk-build/server/target/release/xdesk-server ${REMOTE_DIR}/
+# 复制二进制文件（workspace 编译后在 target/release 根目录）
+cp /tmp/xdesk-build/target/release/xdesk-server ${REMOTE_DIR}/
 chmod +x ${REMOTE_DIR}/xdesk-server
 
 # 复制配置文件（如果不存在）
