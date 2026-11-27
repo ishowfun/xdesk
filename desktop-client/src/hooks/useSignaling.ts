@@ -3,8 +3,11 @@ import { SignalingClient, ServerMessage } from '../services/signaling';
 import { useAuthStore } from '../stores/authStore';
 import { useDeviceStore } from '../stores/deviceStore';
 
-// 从 localStorage 读取服务器地址，默认使用生产服务器
+// 开发时 Vite proxy 转发，生产时读 localStorage
 const getServerUrl = () => {
+  if (import.meta.env.DEV) {
+    return 'http://localhost:1420';  // Vite proxy 会转发 /ws 路径
+  }
   return localStorage.getItem('xdesk_server_url') || 'http://8.154.33.65:25599';
 };
 

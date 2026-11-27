@@ -1,8 +1,10 @@
 import axios from 'axios';
 import type { AuthResponse, Device, DeviceRegisterResponse } from '../types';
 
-// 默认使用生产服务器，可在设置中修改
-const BASE_URL = localStorage.getItem('xdesk_server_url') || 'http://8.154.33.65:25599';
+// 开发时走 Vite proxy（相对路径），生产时读 localStorage
+const BASE_URL = import.meta.env.DEV
+  ? ''
+  : (localStorage.getItem('xdesk_server_url') || 'http://8.154.33.65:25599');
 
 export const apiClient = axios.create({
   baseURL: BASE_URL,

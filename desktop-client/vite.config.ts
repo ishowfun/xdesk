@@ -11,5 +11,16 @@ export default defineConfig(async () => ({
     watch: {
       ignored: ["**/src-tauri/**"],
     },
+    proxy: {
+      '/api': {
+        target: 'http://8.154.33.65:25599',
+        changeOrigin: true,
+      },
+      '/ws': {
+        target: 'ws://8.154.33.65:25599',
+        changeOrigin: true,
+        ws: true,
+      },
+    },
   },
 }));
