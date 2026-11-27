@@ -28,6 +28,7 @@ pub struct CScreenInfo {
 
 // 错误码
 #[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum CErrorCode {
     Success = 0,
     PlatformNotSupported = 1,

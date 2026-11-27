@@ -3,15 +3,27 @@ use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::State;
 
+use xdesk_core::api::{
+    CErrorCode, InjectorHandle,
+    xdesk_create_injector, xdesk_destroy_injector,
+    xdesk_inject_mouse_move, xdesk_inject_mouse_down, xdesk_inject_mouse_up,
+    xdesk_inject_key_down, xdesk_inject_key_up,
+};
+
 #[cfg(target_os = "windows")]
 use crate::keymap;
 
 #[cfg(target_os = "macos")]
 use crate::keymap_macos;
 
+// 包装裸指针使其满足 Send + Sync（由 Mutex 保护线程安全）
+struct RawPtr(*mut InjectorHandle);
+unsafe impl Send for RawPtr {}
+unsafe impl Sync for RawPtr {}
+
 // 全局输入注入器句柄
 pub struct InjectorState {
-    handle: Mutex<Option<*mut xdesk_core::InjectorHandle>>,
+    handle: Mutex<Option<RawPtr>>,
 }
 
 impl InjectorState {
@@ -38,16 +50,15 @@ pub enum InputEvent {
 pub fn init_injector(state: State<InjectorState>) -> Result<(), String> {
     let mut handle_guard = state.handle.lock().unwrap();
     if handle_guard.is_some() {
-        return Ok(()); // 已初始化
+        return Ok(());
     }
 
-    let handle = unsafe { xdesk_core::xdesk_create_injector() };
+    let handle = unsafe { xdesk_create_injector() };
     if handle.is_null() {
         return Err("Failed to create injector".to_string());
     }
 
-    *handle_guard = Some(handle);
-    tracing::info!("Input injector initialized");
+    *handle_guard = Some(RawPtr(handle));
     Ok(())
 }
 
@@ -55,30 +66,32 @@ pub fn init_injector(state: State<InjectorState>) -> Result<(), String> {
 #[tauri::command]
 pub fn inject_input(event: InputEvent, state: State<InjectorState>) -> Result<(), String> {
     let handle_guard = state.handle.lock().unwrap();
-    let handle = handle_guard.ok_or("Injector not initialized")?;
+    let handle = handle_guard
+        .as_ref()
+        .ok_or("Injector not initialized")?
+        .0;
 
     unsafe {
         match event {
             InputEvent::MouseMove { x, y } => {
-                let result = xdesk_core::xdesk_inject_mouse_move(handle, x, y);
-                if result as u32 != xdesk_core::CErrorCode::Success as u32 {
+                let result = xdesk_inject_mouse_move(handle, x, y);
+                if result as u32 != CErrorCode::Success as u32 {
                     return Err(format!("Mouse move failed: {:?}", result));
                 }
             }
             InputEvent::MouseDown { x, y, button } => {
-                let result = xdesk_core::xdesk_inject_mouse_down(handle, x, y, button);
-                if result as u32 != xdesk_core::CErrorCode::Success as u32 {
+                let result = xdesk_inject_mouse_down(handle, x, y, button);
+                if result as u32 != CErrorCode::Success as u32 {
                     return Err(format!("Mouse down failed: {:?}", result));
                 }
             }
             InputEvent::MouseUp { x, y, button } => {
-                let result = xdesk_core::xdesk_inject_mouse_up(handle, x, y, button);
-                if result as u32 != xdesk_core::CErrorCode::Success as u32 {
+                let result = xdesk_inject_mouse_up(handle, x, y, button);
+                if result as u32 != CErrorCode::Success as u32 {
                     return Err(format!("Mouse up failed: {:?}", result));
                 }
             }
             InputEvent::KeyDown { key: _, code } => {
-                // 使用平台特定的键盘映射表
                 #[cfg(target_os = "windows")]
                 let vk_code = keymap::js_code_to_vk(&code);
 
@@ -86,19 +99,15 @@ pub fn inject_input(event: InputEvent, state: State<InjectorState>) -> Result<()
                 let vk_code = keymap_macos::js_code_to_keycode(&code);
 
                 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-                let vk_code = None;
+                let vk_code: Option<u32> = None;
 
-                let vk_code = vk_code.unwrap_or_else(|| {
-                    tracing::warn!("Unsupported key code: {}, ignoring", code);
-                    return 0; // 返回 0 表示跳过
-                });
+                let vk_code = match vk_code {
+                    Some(c) if c != 0 => c,
+                    _ => return Ok(()),
+                };
 
-                if vk_code == 0 {
-                    return Ok(()); // 跳过未知键
-                }
-
-                let result = xdesk_core::xdesk_inject_key_down(handle, vk_code);
-                if result as u32 != xdesk_core::CErrorCode::Success as u32 {
+                let result = xdesk_inject_key_down(handle, vk_code);
+                if result as u32 != CErrorCode::Success as u32 {
                     return Err(format!("Key down failed: {:?}", result));
                 }
             }
@@ -110,19 +119,15 @@ pub fn inject_input(event: InputEvent, state: State<InjectorState>) -> Result<()
                 let vk_code = keymap_macos::js_code_to_keycode(&code);
 
                 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-                let vk_code = None;
+                let vk_code: Option<u32> = None;
 
-                let vk_code = vk_code.unwrap_or_else(|| {
-                    tracing::warn!("Unsupported key code: {}, ignoring", code);
-                    return 0;
-                });
+                let vk_code = match vk_code {
+                    Some(c) if c != 0 => c,
+                    _ => return Ok(()),
+                };
 
-                if vk_code == 0 {
-                    return Ok(());
-                }
-
-                let result = xdesk_core::xdesk_inject_key_up(handle, vk_code);
-                if result as u32 != xdesk_core::CErrorCode::Success as u32 {
+                let result = xdesk_inject_key_up(handle, vk_code);
+                if result as u32 != CErrorCode::Success as u32 {
                     return Err(format!("Key up failed: {:?}", result));
                 }
             }
@@ -136,11 +141,10 @@ pub fn inject_input(event: InputEvent, state: State<InjectorState>) -> Result<()
 #[tauri::command]
 pub fn destroy_injector(state: State<InjectorState>) -> Result<(), String> {
     let mut handle_guard = state.handle.lock().unwrap();
-    if let Some(handle) = handle_guard.take() {
+    if let Some(raw) = handle_guard.take() {
         unsafe {
-            xdesk_core::xdesk_destroy_injector(handle);
+            xdesk_destroy_injector(raw.0);
         }
-        tracing::info!("Input injector destroyed");
     }
     Ok(())
 }

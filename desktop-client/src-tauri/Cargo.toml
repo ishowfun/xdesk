@@ -9,13 +9,14 @@ edition = "2021"
 tauri-build = { version = "1.5", features = [] }
 
 [dependencies]
-tauri = { version = "1.5", features = ["shell-open"] }
+tauri = { version = "1.5", features = [ "window-set-title", "window-minimize", "system-tray", "window-unminimize", "window-hide", "window-center", "window-close", "window-show", "window-unmaximize", "window-maximize", "window-set-decorations"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tokio = { version = "1.35", features = ["full"] }
 
 # XDesk 核心库
 xdesk-core = { path = "../../rust-core" }
+tracing = "0.1"
 
 [features]
 default = ["custom-protocol"]
