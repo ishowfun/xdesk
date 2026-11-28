@@ -206,6 +206,104 @@ async fn handle_client_message(
                     .await?;
             }
         }
+
+        ClientMessage::StreamStart {
+            target_device_id,
+            stream_type,
+            codec,
+            resolution,
+        } => {
+            // 验证 device_id 已注册
+            if device_id.is_none() {
+                let _ = tx.send(ServerMessage::Error {
+                    code: 401,
+                    message: "Not registered".to_string(),
+                });
+                return Ok(());
+            }
+
+            let from_id = device_id.as_ref().unwrap().clone();
+
+            // 验证目标设备在线
+            if !session_manager.is_online(&target_device_id).await {
+                let _ = tx.send(ServerMessage::Error {
+                    code: 404,
+                    message: format!("Device {} offline", target_device_id),
+                });
+                return Ok(());
+            }
+
+            tracing::info!(
+                "Stream start request from {} to {}",
+                from_id,
+                target_device_id
+            );
+
+            // 转发 StreamStart 到接收端
+            session_manager
+                .send_to(
+                    &target_device_id,
+                    ServerMessage::StreamStart {
+                        from_device_id: from_id,
+                        stream_type,
+                        codec,
+                        resolution,
+                    },
+                )
+                .await?;
+        }
+
+        ClientMessage::StreamStop { target_device_id } => {
+            if device_id.is_none() {
+                let _ = tx.send(ServerMessage::Error {
+                    code: 401,
+                    message: "Not registered".to_string(),
+                });
+                return Ok(());
+            }
+
+            let from_id = device_id.as_ref().unwrap().clone();
+
+            tracing::info!(
+                "Stream stop request from {} to {}",
+                from_id,
+                target_device_id
+            );
+
+            // 转发 StreamStop 到接收端
+            let _ = session_manager
+                .send_to(
+                    &target_device_id,
+                    ServerMessage::StreamStop {
+                        from_device_id: from_id,
+                    },
+                )
+                .await;
+        }
+
+        ClientMessage::StreamReady { target_device_id } => {
+            if device_id.is_none() {
+                let _ = tx.send(ServerMessage::Error {
+                    code: 401,
+                    message: "Not registered".to_string(),
+                });
+                return Ok(());
+            }
+
+            let from_id = device_id.as_ref().unwrap().clone();
+
+            tracing::info!("Device {} ready to receive from {}", from_id, target_device_id);
+
+            // 转发 StreamReady 到发送端
+            let _ = session_manager
+                .send_to(
+                    &target_device_id,
+                    ServerMessage::StreamReady {
+                        from_device_id: from_id,
+                    },
+                )
+                .await;
+        }
     }
 
     Ok(())
