@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Camera Share A</string>
+    <string name="device_list">Device List</string>
+    <string name="start_sharing">Start Sharing</string>
+    <string name="stop_sharing">Stop Sharing</string>
+    <string name="resolution">Resolution</string>
+    <string name="connecting">Connecting...</string>
+    <string name="streaming">Streaming</string>
+    <string name="select_device">Select Device</string>
+    <string name="camera_permission_required">Camera permission required</string>
+</resources>

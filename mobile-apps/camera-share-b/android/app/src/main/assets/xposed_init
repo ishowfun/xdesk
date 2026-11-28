@@ -1,0 +1,2 @@
+# Xposed module initialization
+# Entry point will be com.xdesk.camerashare.b.xposed.CameraHook
