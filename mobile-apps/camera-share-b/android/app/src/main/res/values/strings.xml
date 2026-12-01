@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Camera Share B</string>
+    <string name="device_list">Device List</string>
+    <string name="start_receiving">Start Receiving</string>
+    <string name="stop_receiving">Stop Receiving</string>
+    <string name="connecting">Connecting...</string>
+    <string name="receiving">Receiving</string>
+    <string name="select_device">Select Device</string>
+    <string name="xposed_not_active">Xposed not active</string>
+    <string name="switch_camera">Switch Camera</string>
+</resources>

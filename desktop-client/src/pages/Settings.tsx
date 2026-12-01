@@ -24,6 +24,9 @@ export const Settings: React.FC = () => {
     const savedSettings = localStorage.getItem('xdesk_settings');
     if (savedSettings) {
       setSettings(JSON.parse(savedSettings));
+    } else {
+      // 首次加载，确保 xdesk_server_url 有默认值
+      localStorage.setItem('xdesk_server_url', 'http://8.154.33.65:25599');
     }
   }, []);
 
