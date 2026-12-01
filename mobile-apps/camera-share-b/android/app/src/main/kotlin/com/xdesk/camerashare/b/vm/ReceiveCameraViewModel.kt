@@ -27,7 +27,7 @@ data class ReceiveCameraUiState(
 
 class ReceiveCameraViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val serverUrl = "ws://your-xdesk-server.com"  // TODO: 从配置读取
+    private val serverUrl = "ws://8.154.33.65:25599"
 
     private lateinit var signalingClient: SignalingClient
     private lateinit var webRTCClient: WebRTCClient

@@ -248,8 +248,8 @@ class WebRTCClient(
 
     private fun getIceServers(): List<PeerConnection.IceServer> {
         return listOf(
-            PeerConnection.IceServer.builder("stun:your-xdesk-server.com:3478").createIceServer(),
-            PeerConnection.IceServer.builder("turn:your-xdesk-server.com:3478")
+            PeerConnection.IceServer.builder("stun:8.154.33.65:3478").createIceServer(),
+            PeerConnection.IceServer.builder("turn:8.154.33.65:3478")
                 .setUsername("xdesk")
                 .setPassword("xdesk_turn_password")
                 .createIceServer()

@@ -28,7 +28,7 @@ interface SignalingListener {
 }
 
 class SignalingClient(
-    private val serverUrl: String,
+    private val serverUrl: String = "ws://8.154.33.65:25599",
     private val deviceId: String,
     private val token: String
 ) {
